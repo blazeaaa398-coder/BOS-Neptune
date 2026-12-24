@@ -1,8 +1,8 @@
-name: Build Neptune Patches
+name: Build BOS Discord Privacy Patches
 
 on:
   push:
-    branches: [main]
+    branches: [main, bos-privacy]
     tags: ["v*"]
   pull_request:
     branches: [main]
@@ -27,13 +27,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-
-      # Releases resolve every tool fresh, so a cache entry can never end up in a published bundle. Gradle checks
-      # every download against gradle/verification-metadata.xml either way.
       - name: Set up Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -51,13 +44,13 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: neptune-patches-mpp
+          name: bos-neptune-mpp
           if-no-files-found: error
           path: |
             patches/build/libs/*.mpp
             patches/build/libs/SHA256SUMS
-            patches/build/bootstrap.hbc
             patches/build/release-notes.md
+            patches-list.json
 
   release:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
@@ -70,7 +63,7 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: neptune-patches-mpp
+          name: bos-neptune-mpp
           path: dist
 
       - name: Publish GitHub Release
@@ -79,9 +72,10 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
-            "dist/libs/patches-${VERSION}.mpp" \
+            "dist/patches/build/libs/patches-${VERSION}.mpp" \
+            "dist/patches/build/libs/SHA256SUMS" \
+            "dist/patches-list.json" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "$VERSION" \
-            --notes-file dist/release-notes.md \
-            $(case "$VERSION" in *-*) echo --prerelease;; esac)
+            --notes-file dist/patches/build/release-notes.md

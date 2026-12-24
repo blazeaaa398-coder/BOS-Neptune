@@ -28,8 +28,8 @@ import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 
 /**
- * The .mpp Morphe loads: the manifest, the patches' JVM classes, their resources (with the compacted runtime in place
- * of bootstrap.js), extensions/<name>.mpe and the patches' own classes.dex, like Morphe's official plugin lays it out.
+ * The .mpp Morphe loads: the manifest, the patches' JVM classes, their resources and the patches' own
+ * classes.dex, like Morphe's official plugin lays it out. This BOS fork ships no runtime and no extensions.
  * Timestamps and order are fixed, so the same inputs always give the same bundle.
  */
 @CacheableTask
@@ -37,8 +37,6 @@ abstract class MppBundle : DefaultTask() {
     @get:Input abstract val manifest: ListProperty<String>
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val classes: ConfigurableFileCollection
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val resources: DirectoryProperty
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val runtime: RegularFileProperty
-    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val mpe: ConfigurableFileCollection
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val dex: DirectoryProperty
     @get:OutputFile abstract val bundle: RegularFileProperty
     @get:OutputFile abstract val checksums: RegularFileProperty
@@ -59,10 +57,8 @@ abstract class MppBundle : DefaultTask() {
             val resourceRoot = resources.get().asFile
             resourceRoot.filesUnder().sortedBy { it.relativeTo(resourceRoot).invariantSeparatorsPath.split('/').joinToString("\u0000") }
                 .forEach { file ->
-                    val name = file.relativeTo(resourceRoot).invariantSeparatorsPath
-                    add(name, (if (file.name == "bootstrap.js") runtime.get().asFile else file).readBytes())
+                    add(file.relativeTo(resourceRoot).invariantSeparatorsPath, file.readBytes())
                 }
-            mpe.files.sortedBy { it.name }.forEach { add("extensions/${it.name}", it.readBytes()) }
             dex.get().asFile.listFiles { file -> file.name.matches(Regex("classes\\d*\\.dex")) }!!.sortedBy { it.name }
                 .forEach { add(it.name, it.readBytes()) }
         }
@@ -92,7 +88,7 @@ abstract class BundleMetadata : DefaultTask() {
         val version = version.get()
         val notes = ByteArrayOutputStream()
         exec.exec {
-            commandLine(python, releaseNotes.get().asFile, version)
+            commandLine("python3", releaseNotes.get().asFile, version)
             environment("PYTHONUTF8", "1")
             standardOutput = notes
         }
@@ -104,7 +100,7 @@ abstract class BundleMetadata : DefaultTask() {
         val createdAt = Regex(""""created_at": "([^"]+)"""").find(previous)
             ?.takeIf { Regex(""""version": "([^"]+)"""").find(previous)?.groupValues?.get(1) == version }?.groupValues?.get(1)
             ?: LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"))
-        val repository = "https://github.com/skmedix/Neptune-Patches/releases"
+        val repository = "https://github.com/blazeaaa398-coder/BOS-Neptune/releases"
         val fields = listOf(
             "created_at" to createdAt,
             "description" to description,

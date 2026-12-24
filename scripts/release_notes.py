@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "CHANGELOG.md"
-REPO = "https://github.com/skmedix/Neptune-Patches"
+REPO = "https://github.com/blazeaaa398-coder/BOS-Neptune"
 # Releases up to 1.21.1 were made in the original repository; their compare links stay there.
 UPSTREAM = "https://github.com/VenusIsJaded/Venus-Patches"
 

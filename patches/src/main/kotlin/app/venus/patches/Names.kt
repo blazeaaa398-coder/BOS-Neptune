@@ -4,12 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as morpheAddInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction as morpheReplaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * Venus names Discord's classes and members the way Discord 351.11 named them, the last build shipped without
@@ -38,7 +33,7 @@ internal object Names {
 
     init {
         val text = Names::class.java.getResourceAsStream("/venus/discord.tiny")?.bufferedReader()?.use { it.readText() }
-            ?: throw PatchException("Neptune name mapping missing from bundle")
+            ?: throw PatchException("BOS Discord name mapping missing from bundle")
         val lines = text.lines()
         if (lines.first() != "tiny\t2\t0\tvenus\tdiscord") throw PatchException("discord.tiny: expected a Tiny v2 venus → discord header")
         var owner: String? = null
@@ -118,24 +113,6 @@ internal object Names {
     val renamedClasses: Map<String, String> get() = classes
     val renamedMethods: Map<String, Pair<String, String>> get() = methods
     val renamedFields: Map<String, Pair<String, String>> get() = fields
-
-    /** Prefix of a const-string in extension code that names a Discord class or member; see [discordNames]. */
-    const val EXTENSION_PREFIX = "discord:"
-
-    /**
-     * What an extension's "discord:" string becomes: a class descriptor turns into the dotted name
-     * Class.forName takes, a method or field reference into the member's bare name.
-     */
-    fun extensionString(value: String): String {
-        val name = value.removePrefix(EXTENSION_PREFIX)
-        val match = referencePattern.matchEntire(name) ?: throw PatchException("Bad Discord name in extension: $name")
-        val g = match.groups
-        return when {
-            g[1] != null -> method(g[1]!!.value, g[2]!!.value, g[3]!!.value).second
-            g[4] != null -> field(g[4]!!.value, g[5]!!.value, g[6]!!.value).second
-            else -> cls(name).removePrefix("L").removeSuffix(";").replace('/', '.')
-        }
-    }
 }
 
 /**
@@ -162,43 +139,3 @@ internal fun MutableMethod.addInstructions(index: Int, smali: String) = morpheAd
 
 /** Morphe's replaceInstruction, with Venus names in [smali] renamed for the target build. */
 internal fun MutableMethod.replaceInstruction(index: Int, smali: String) = morpheReplaceInstruction(index, Names.smali(smali))
-
-/**
- * Renames the "discord:" strings in Venus extension code (see [Names.extensionString]) once every extension is merged.
- * Patches that merge an extension naming Discord classes depend on this.
- */
-internal val discordNames = bytecodePatch {
-    finalize {
-        /** Fails the patch, rather than a reflective lookup at run time, when an extension names something missing. */
-        fun requireDiscordName(value: String) {
-            val name = Names.smali(value.removePrefix(Names.EXTENSION_PREFIX))
-            val owner = name.substringBefore("->")
-            val classDef = classDefByOrNull(owner) ?: throw PatchException("Extension names missing Discord class $value")
-            if ("->" !in name) return
-            val member = name.substringAfter("->")
-            val found = if ('(' in member) classDef.methods.any { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == member }
-                else classDef.fields.any { "${it.name}:${it.type}" == member }
-            if (!found) throw PatchException("Extension names missing Discord member $value ($name)")
-            // Extensions look fields up by name alone, and R8 gives fields of different types the same name.
-            if ('(' !in member && classDef.fields.count { it.name == member.substringBefore(':') } > 1)
-                throw PatchException("Extension field $value ($name) shares its name with another field of its class")
-        }
-        // A prefix match: getAllClassesWithString only finds whole strings.
-        for (classDef in classDefByStrings(Names.EXTENSION_PREFIX, app.morphe.patcher.StringComparisonType.STARTS_WITH).toList()) {
-            if (!classDef.type.startsWith("Lapp/venus/")) continue
-            val mutable = mutableClassDefBy(classDef)
-            for (method in mutable.methods) {
-                val code = method.implementation?.instructions?.toList() ?: continue
-                for ((index, instruction) in code.withIndex()) {
-                    if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) continue
-                    val value = ((instruction as ReferenceInstruction).reference as StringReference).string
-                    if (!value.startsWith(Names.EXTENSION_PREFIX)) continue
-                    val register = (instruction as OneRegisterInstruction).registerA
-                    requireDiscordName(value)
-                    val renamed = Names.extensionString(value).replace("\\", "\\\\").replace("\"", "\\\"")
-                    method.morpheReplaceInstruction(index, "const-string v$register, \"$renamed\"")
-                }
-            }
-        }
-    }
-}

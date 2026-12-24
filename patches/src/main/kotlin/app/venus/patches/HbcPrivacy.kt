@@ -43,13 +43,13 @@ internal object HbcPrivacy {
     }
     fun verifyOriginal(bytes: ByteArray) {
         require(digest(bytes) == DiscordBuild.BUNDLE_SHA256) {
-            "Neptune Patches: unsupported Discord JavaScript bundle; use the original ${DiscordBuild.VERSION} APKM"
+            "BOS Discord privacy patches: unsupported Discord JavaScript bundle; use the original ${DiscordBuild.VERSION} APKM"
         }
     }
     /** Same check, streamed: never holds the 55 MB bundle in memory on the patching device. */
     fun verifyOriginal(file: File) {
         require(streamDigest(file, "SHA-256", file.length()) == DiscordBuild.BUNDLE_SHA256) {
-            "Neptune Patches: unsupported Discord JavaScript bundle; use the original ${DiscordBuild.VERSION} APKM"
+            "BOS Discord privacy patches: unsupported Discord JavaScript bundle; use the original ${DiscordBuild.VERSION} APKM"
         }
     }
     private fun streamDigest(file: File, algorithm: String, length: Long): String =

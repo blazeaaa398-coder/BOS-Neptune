@@ -1,6 +1,6 @@
 # The build's tools are pinned in gradle/libs.versions.toml with checksums in gradle/verification-metadata.xml.
-# Dependabot can bump the Maven ones (Kotlin, R8, gson); Morphe, the Android platform and the npm tarballs are
-# bumped by hand, and every bump needs new checksums (see the top of libs.versions.toml).
+# Dependabot can bump the Maven ones (Kotlin, R8, gson); Morphe is bumped by hand, and every bump needs new
+# checksums (see gradle/verification-metadata.xml).
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -13,10 +13,10 @@ import org.w3c.dom.Element
 import java.io.File
 
 internal const val DISCORD_PACKAGE = "com.discord"
-private const val BRAND_ICON = "neptune_brand_icon"
-private const val BRAND_IMAGE = "neptune_brand_image"
-private const val BRAND_FOREGROUND = "neptune_brand_foreground"
-private const val BRAND_BACKGROUND = "neptune_brand_background"
+private const val BRAND_ICON = "bos_brand_icon"
+private const val BRAND_IMAGE = "bos_brand_image"
+private const val BRAND_FOREGROUND = "bos_brand_foreground"
+private const val BRAND_BACKGROUND = "bos_brand_background"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private val PACKAGE_NAME = Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$")
 private val HEX_COLOR = Regex("^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
@@ -95,12 +95,14 @@ private fun ResourcePatchContext.addBackgroundColor(color: String) {
 @Suppress("unused")
 val customBranding = resourcePatch(
     name = "Custom branding",
-    description = "Installs Neptune as its own app next to the normal Discord app, with the name, color and icon you pick. " +
-        "It starts signed out and keeps its own settings. Notifications work in both.",
+    description = "Installs the privacy-patched Discord as its own app (Discord BOS, com.discord.neptune) next to the " +
+        "normal Discord app, so stock Discord stays for push notifications, passkeys and rollback. It starts signed " +
+        "out and keeps its own settings. Background push in the clone may not arrive. Without this patch the patched " +
+        "app replaces stock Discord and installing it requires uninstalling stock first, deleting its local data.",
     default = false,
 ) {
     compatibleWith(discord)
-    section(PLUGINS)
+    section(PRIVACY)
     // A root mount (#121) lays the patched APK over the installed Discord, and Android keeps reading that Discord's own
     // manifest: a new package name can't be mounted over com.discord, and a new name or icon would never show. Morphe's
     // own Custom branding patches are left out of mounts for the same reason.
@@ -114,7 +116,7 @@ val customBranding = resourcePatch(
     // a dropdown, which hid that you can type anything.
     val appName = stringOption(
         key = "appName",
-        default = "Neptune",
+        default = "Discord BOS",
         title = "App name",
         description = "Type the name shown under the icon on your home screen and in your app list.",
         required = true,
@@ -125,7 +127,7 @@ val customBranding = resourcePatch(
         default = "com.discord.neptune",
         title = "Package name",
         description = "Type any name made of lowercase words joined by dots, like com.discord.neptune. A name other than " +
-            "com.discord installs Neptune next to the normal Discord app. Type com.discord to replace Discord instead.",
+            "com.discord installs Discord BOS next to the normal Discord app. Type com.discord to replace Discord instead.",
         required = true,
     ) { it != null && it.trim().matches(PACKAGE_NAME) }
 

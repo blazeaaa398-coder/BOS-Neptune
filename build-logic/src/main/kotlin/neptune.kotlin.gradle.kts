@@ -1,7 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Kotlin for code that runs on Android (the patches run on the phone inside Morphe Manager, the extensions inside
-// Discord). The Kotlin stdlib comes from Morphe's jar at compile time and from the host at run time
+// Kotlin for code that runs on Android (the patches run on the phone inside Morphe Manager). The Kotlin stdlib comes from Morphe's jar at compile time and from the host at run time
 // (kotlin.stdlib.default.dependency=false), and lambdas are classes, not invokedynamic.
 plugins {
     kotlin("jvm")
