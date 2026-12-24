@@ -5,7 +5,7 @@ morphe-cli = "2.7.1-dev.6"
 # The patcher API the patches compile against. It's on GitHub Packages, which needs a token, so it comes from
 # Morphe Desktop's jar instead; its Patcher-Version goes in the bundle's manifest.
 morphe-api = "1.18.0"
-kotlin = "2.4.0"
+kotlin = "2.5.0"
 r8 = "8.12.22"
 gson = "2.14.0"
 
